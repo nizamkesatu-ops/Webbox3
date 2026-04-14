@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webblox - Platform Game Online</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        body { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); }
+        .game-card { transition: all 0.3s ease; }
+        .game-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,255,255,0.2); }
+        .btn-primary { background: linear-gradient(45deg, #00f5ff, #0099ff); transition: all 0.3s ease;}
+        .btn-primary:hover { background: linear-gradient(45deg, #0099ff, #00f5ff); box-shadow: 0 0 20px rgba(0,245,255,0.5); }
+        .loading { animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .liked { color: #ff4d6d !important; }
+    </style>
+</head>
+<body class="text-white min-h-screen">
+
+    <!-- NAVBAR -->
+    <nav class="bg-black/50 backdrop-blur-md sticky top-0 z-50 border-b border-cyan-500/30">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <h1 class="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+                <i class="fas fa-cube mr-2"></i>WEBBLOX
+            </h1>
+            <div class="flex gap-2">
+                <button onclick="showPage('home')" class="px-3 py-2 rounded-lg hover:bg-white/10">
+                    <i class="fas fa-home"></i> Home
+                </button>
+                <button onclick="showPage('create')" class="btn-primary px-4 py-2 rounded-lg font-bold">
+                    <i class="fas fa-plus"></i> Buat Game
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-6">
+
+        <!-- HALAMAN HOME -->
+        <div id="page-home" class="page-content">
+            <div class="mb-6">
+                <input type="text" id="searchInput" placeholder="Cari game..." 
+                       class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 focus:border-cyan-400 outline-none">
+            </div>
+
+            <h2 class="text-xl font-bold mb-4"><i class="fas fa-globe text-green-400"></i> Game Online <span id="updateStatus" class="text-xs text-gray-400"></span></h2>
+            <div id="gamesContainer" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="col-span-full text-center py-10">
+                    <i class="fas fa-spinner loading text-4xl text-cyan-400"></i>
+                    <p>Loading game dari server...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- HALAMAN UPLOAD -->
+        <div id="page-create" class="page-content hidden">
+            <div class="max-w-3xl mx-auto bg-white/5 rounded-2xl p-6 border border-white/10">
+                <h2 class="text-2xl font-bold mb-6 text-center"><i class="fas fa-magic text-cyan-400"></i> Upload Game Baru</h2>
+                <p class="text-center text-gray-400 mb-6">Game yang kamu buat akan muncul di halaman utama dan bisa dimainkan oleh semua orang!</p>
+                
+                <form id="uploadForm" class="space-y-4">
+                    <div>
+                        <label class="block mb-2 font-semibold">Nama Game</label>
+                        <input type="text" id="gameName" required placeholder="Contoh: Petualangan Seru"
+                               class="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/20 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block mb-2 font-semibold">Deskripsi</label>
+                        <textarea id="gameDesc" rows="2" placeholder="Ceritakan tentang game kamu..."
+                                  class="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/20 outline-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block mb-2 font-semibold">Upload Gambar / Thumbnail</label>
+                        <input type="file" id="gameImage" accept="image/*" required
+                               class="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/20 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-cyan-500 file:text-white">
+                    </div>
+
+                    <div>
+                        <label class="block mb-2 font-semibold">Kode Game (HTML/CSS/JS)</label>
+                        <textarea id="gameCode" rows="8" required placeholder="Tulis atau paste kode HTML kamu disini..."
+                                  class="w-full px-4 py-3 rounded-lg bg-black/50 font-mono text-green-400 border border-white/20 outline-none"></textarea>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="w-full btn-primary py-4 rounded-xl font-bold text-lg">
+                        <i class="fas fa-cloud-upload-alt mr-2"></i> Upload ke Platform!
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- HALAMAN MAIN GAME -->
+        <div id="page-play" class="page-content hidden">
+            <div class="mb-4 flex items-center gap-4">
+                <button onclick="showPage('home')" class="bg-white/10 px-4 py-2 rounded-lg hover:bg-white/20">
+                    <i class="fas fa-arrow-left"></i> Kembali
+                </button>
+                <h2 id="playTitle" class="text-xl md:text-2xl font-bold"></h2>
+            </div>
+            
+            <div class="bg-black rounded-xl overflow-hidden border-4 border-white/20 shadow-2xl">
+                <iframe id="gameFrame" class="w-full" style="height: 80vh; border: none;"></iframe>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 🔥 SERVER KAMU SENDIRI 🔥
+        const BIN_ID = "67a04881e41b4d34e4f9a7c3"; 
+        const API_KEY = "$2a$10$6.TfSuEJ.2yJJFhbD9rPYeeTh/mV57rUM5E0XFInMGSDtJRUD6RO6";
+
+        let games = [];
+        let likedGames = JSON.parse(localStorage.getItem('webblox_liked') || '[]');
+
+        function showPage(pageName) {
+            document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('page-' + pageName).classList.remove('hidden');
+        }
+
+        // AMBIL DATA DARI SERVER
+        async function loadGamesFromServer() {
+            try {
+                document.getElementById('updateStatus').innerHTML = '<i class="fas fa-sync loading"></i>';
+                const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+                    headers: { "X-Master-Key": API_KEY }
+                });
+                
+                if(!res.ok) throw new Error("Gagal konek");
+                
+                const data = await res.json();
+                games = data.record || [];
+                renderGames();
+                document.getElementById('updateStatus').innerHTML = '<i class="fas fa-check text-green-400"></i>';
+            } catch (err) {
+                console.error(err);
+                document.getElementById('gamesContainer').innerHTML = `
+                <div class="col-span-full text-center py-10 text-red-400">
+                    <i class="fas fa-wifi text-5xl mb-3"></i><br>
+                    Gagal konek server. Coba Refresh halaman!
+                    <br><button onclick="loadGamesFromServer()" class="mt-3 px-4 py-2 bg-cyan-600 rounded">Coba Lagi</button>
+                </div>`;
+            }
+        }
+
+        // SIMPAN DATA KE SERVER
+        async function saveGamesToServer() {
+            try {
+                await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-Master-Key": API_KEY,
+                        "X-Bin-Versioning": "false"
+                    },
+                    body: JSON.stringify(games)
+                });
+            } catch (err) {
+                alert("Gagal simpan ke server!");
+            }
+        }
+
+        function renderGames() {
+            const container = document.getElementById('gamesContainer');
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            
+            if(games.length === 0){
+                container.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400">
+                    <i class="fas fa-gamepad text-5xl mb-3"></i><br>
+                    Belum ada game. Jadilah yang pertama membuat game!
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = games.filter(game => 
+                game.name.toLowerCase().includes(searchText)
+            ).map(game => {
+                const isLiked = likedGames.includes(String(game.id)) ? 'liked' : '';
+                return `
+                <div class="game-card bg-white/10 rounded-xl overflow-hidden border border-white/10">
+                    <img src="${game.image}" class="w-full h-32 object-cover" alt="${game.name}">
+                    <div class="p-3">
+                        <h3 class="font-bold text-sm md:text-base truncate">${game.name}</h3>
+                        <p class="text-xs text-gray-400 mb-2 truncate">${game.desc}</p>
+                        
+                        <div class="flex justify-between items-center">
+                            <button onclick="likeGame('${game.id}')" 
+                                    class="text-sm flex items-center gap-1 ${isLiked}">
+                                <i class="fas fa-heart"></i> ${game.likes || 0}
+                            </button>
+                            
+                            <button onclick="playGame('${game.id}')" 
+                                    class="text-xs bg-cyan-500 px-3 py-1 rounded-lg font-bold hover:bg-cyan-400">
+                                MAIN 🎮
+                            </button>
+                        </div>
+
+                        <button onclick="deleteGame('${game.id}')" 
+                                class="w-full mt-2 text-xs text-red-400 hover:text-red-300 border border-red-500/30 rounded py-1">
+                            <i class="fas fa-trash"></i> Hapus Game
+                        </button>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        function playGame(id) {
+            const game = games.find(g => g.id === id);
+            if(game) {
+                document.getElementById('playTitle').innerText = game.name;
+                document.getElementById('gameFrame').srcdoc = game.code;
+                showPage('play');
+            }
+        }
+
+        function likeGame(id) {
+            if(likedGames.includes(id)) {
+                alert("❌ Kamu sudah pernah like game ini!");
+                return;
+            }
+            const game = games.find(g => g.id === id);
+            if(game) {
+                game.likes = (game.likes || 0) + 1;
+                likedGames.push(id);
+                localStorage.setItem('webblox_liked', JSON.stringify(likedGames));
+                saveGamesToServer();
+                renderGames();
+            }
+        }
+
+        function deleteGame(id) {
+            if(confirm('Yakin hapus game ini dari platform?')) {
+                games = games.filter(g => g.id !== id);
+                saveGamesToServer();
+                renderGames();
+            }
+        }
+
+        // UPLOAD
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submitBtn');
+            btn.innerHTML = `<i class="fas fa-spinner loading mr-2"></i> Mengupload...`;
+            btn.disabled = true;
+
+            const name = document.getElementById('gameName').value;
+            const desc = document.getElementById('gameDesc').value;
+            const code = document.getElementById('gameCode').value;
+            const file = document.getElementById('gameImage').files[0];
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const newGame = {
+                    id: Date.now().toString(),
+                    name: name,
+                    desc: desc,
+                    image: e.target.result,
+                    code: code,
+                    likes: 0
+                };
+                
+                games.unshift(newGame);
+                saveGamesToServer().then(() => {
+                    renderGames();
+                    showPage('home');
+                    btn.innerHTML = `<i class="fas fa-cloud-upload-alt mr-2"></i> Upload ke Platform!`;
+                    btn.disabled = false;
+                    document.getElementById('uploadForm').reset();
+                    alert('✅ Berhasil! Game kamu sudah tayang.');
+                });
+            }
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('searchInput').addEventListener('input', renderGames);
+
+        // AUTO REFRESH SETIAP 3 DETIK
+        setInterval(() => {
+            if(!document.getElementById('page-home').classList.contains('hidden')) {
+                loadGamesFromServer();
+            }
+        }, 3000);
+
+        // MULAI
+        showPage('home');
+        loadGamesFromServer();
+
+    </script>
+
+</body>
+</html>
